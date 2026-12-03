@@ -24,6 +24,7 @@ import com.google.common.collect.ImmutableMap;
 
 import org.junit.Test;
 import org.junit.runner.RunWith;
+import org.openlmis.converter.Converter;
 import org.openlmis.utils.SourceFile;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.CommandLineRunner;
@@ -62,6 +63,7 @@ public class ServicesTest {
         .put(SourceFile.GEOGRAPHIC_LEVELS, GeographicLevelService.class)
         .put(SourceFile.GEOGRAPHIC_ZONES, GeographicZoneService.class)
         .put(SourceFile.FACILITIES, FacilityService.class)
+        .put(SourceFile.SUPPORTED_PROGRAMS, SupportedProgramService.class)
         .put(SourceFile.SUPERVISORY_NODES, SupervisoryNodeService.class)
         .put(SourceFile.REQUISITION_GROUP, RequisitionGroupService.class)
         .put(SourceFile.SUPPLY_LINE, SupplyLineService.class)
@@ -85,6 +87,11 @@ public class ServicesTest {
     @Bean
     public org.openlmis.Configuration configuration() {
       return new org.openlmis.Configuration();
+    }
+
+    @Bean
+    public Converter converter() {
+      return new Converter();
     }
 
   }
