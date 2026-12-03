@@ -21,6 +21,7 @@ import org.openlmis.converter.MappingConverter;
 import org.openlmis.reader.GenericReader;
 import org.openlmis.upload.BaseCommunicationService;
 import org.openlmis.upload.Services;
+import org.openlmis.upload.SupportedProgramService;
 import org.openlmis.utils.SourceFile;
 import org.openlmis.utils.AppHelper;
 import org.slf4j.Logger;
@@ -29,6 +30,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 import java.io.File;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
@@ -57,6 +59,9 @@ public class DataSeeder {
 
   @Autowired
   private Services services;
+
+  @Autowired
+  private SupportedProgramService supportedProgramService;
 
   /**
    * Seeds data into OLMIS.
@@ -94,6 +99,12 @@ public class DataSeeder {
     }
 
     List<Map<String, String>> csvs = reader.readFromFile(inputFile);
+
+    if (source == SourceFile.SUPPORTED_PROGRAMS) {
+      seedSupportedPrograms(inputFile.getName(), csvs, mappings);
+      return;
+    }
+
     appHelper.warnUnmappedColumns(inputFile.getName(), csvs, mappings);
 
     BaseCommunicationService service = services.getService(source);
@@ -117,6 +128,16 @@ public class DataSeeder {
       }
       service.afterEach(jsonObject);
     }
+  }
+
+  private void seedSupportedPrograms(String fileName, List<Map<String, String>> rows,
+      List<Mapping> mappings) {
+    // facilityCode is read from the row itself, so it needs no mapping row
+    List<Mapping> readColumns = new ArrayList<>(mappings);
+    readColumns.add(new Mapping(SupportedProgramService.FACILITY_CODE, null, "SKIP", null, null));
+    appHelper.warnUnmappedColumns(fileName, rows, readColumns);
+
+    supportedProgramService.seed(rows, mappings);
   }
 
   private void updateIfNeeded(BaseCommunicationService service, JsonObject newObject,

@@ -26,6 +26,7 @@ public enum SourceFile {
   GEOGRAPHIC_LEVELS("GeographicLevels"),
   GEOGRAPHIC_ZONES("GeographicZones"),
   FACILITIES("Facility", "Facilities"),
+  SUPPORTED_PROGRAMS("SupportedPrograms"),
   STOCK_ADJUSTMENT_REASONS("StockCardLineItemReasons"),
   VALID_REASONS("ValidReasons"),
   VALID_SOURCES("ValidSources"),
