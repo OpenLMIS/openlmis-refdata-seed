@@ -92,6 +92,13 @@ public class DataSeeder {
       return;
     }
 
+    if (source == SourceFile.SUPPORTED_PROGRAMS
+        && appHelper.isReadThroughMappingOf(SourceFile.FACILITIES, inputFile.getName())) {
+      LOGGER.info("{} is already read through Facilities_mapping.csv. Skipping.",
+          inputFile.getName());
+      return;
+    }
+
     List<Mapping> mappings = mappingConverter.getMappingForFile(mappingFile);
 
     if (!appHelper.shouldProcess(source, mappings)) {

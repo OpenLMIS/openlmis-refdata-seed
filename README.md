@@ -65,7 +65,7 @@ FacilityOperators.csv - FacilityOperators_mapping.csv
 GeographicLevels.csv - GeographicLevels_mapping.csv
 GeographicZones.csv - GeographicZones_mapping.csv
 Facilities.csv - Facilities_mapping.csv
-SupportedPrograms.csv - SupportedPrograms_mapping.csv (seeded on its own after Facilities, and also read through Facilities_mapping.csv)
+SupportedPrograms.csv - SupportedPrograms_mapping.csv (seeded on its own after Facilities, unless read through Facilities_mapping.csv)
 SupervisoryNodes.csv - SupervisoryNodes_mapping.csv
 RequisitionGroups.csv - RequisitionGroups_mapping.csv
 SupplyLines.csv - SupplyLines_mapping.csv
@@ -175,16 +175,19 @@ separator e.g. `E3/88-M||RCW 50 EG`.
 
 **Facilities and their supported programs**
 
-Supported programs can be seeded in two ways, both from `SupportedPrograms.csv` and its mapping:
+Supported programs can be seeded in one of two ways, both from `SupportedPrograms.csv` and its mapping:
 
 1. **On their own, to add or update programs of existing facilities** - upload `SupportedPrograms.csv`
-   and `SupportedPrograms_mapping.csv`, with or without `Facilities.csv`. Only the listed programs
-   change; every other field and program of the facility stays as it is.
+   and `SupportedPrograms_mapping.csv`, without `Facilities.csv` or with a `Facilities_mapping.csv`
+   that does not read `SupportedPrograms.csv`. Only the listed programs change; every other field
+   and program of the facility stays as it is.
 2. **Through `Facilities.csv`, as part of the whole facility** - the `supportedPrograms` column of
    `Facilities.csv` lists the program codes, and the rows come from `SupportedPrograms.csv`. This
    replaces the facility as a whole, including its whole list of supported programs.
 
-To add a program to facilities that already exist, use the first way.
+The tool picks the way on its own: when `Facilities.csv` is uploaded and `Facilities_mapping.csv`
+reads `SupportedPrograms.csv`, it uses the second way only. To add a program to facilities that
+already exist, use the first way.
 
 SupportedPrograms.csv
 
@@ -232,8 +235,10 @@ For example, to add the HIV program to two facilities that already exist, upload
 | NB001        | HIV         | TRUE   | 2026-12-01 | FALSE            |
 | NB002        | HIV         | TRUE   | 2026-12-01 | FALSE            |
 
-When `Facilities.csv` also reads `SupportedPrograms.csv`, the facilities are saved with their programs
-first, and the separate step then saves them once more with the same programs.
+This step is skipped when `Facilities.csv` is uploaded and `Facilities_mapping.csv` reads
+`SupportedPrograms.csv`: the programs are then seeded through `Facilities.csv` only, so a program
+removed from a facility's `supportedPrograms` column is not added back, and the join column of the
+file does not have to be called `facilityCode`.
 
 *Seeding supported programs through Facilities.csv*
 

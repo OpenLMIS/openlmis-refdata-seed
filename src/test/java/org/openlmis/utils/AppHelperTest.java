@@ -353,6 +353,33 @@ public class AppHelperTest {
   }
 
   @Test
+  public void shouldDetectFileReadThroughFacilitiesMapping() throws IOException {
+    Path directory = givenInputDirectory(FACILITIES_CSV, FACILITIES_MAPPING_CSV,
+        SUPPORTED_PROGRAMS_CSV);
+    givenFileReference(directory, FACILITIES_MAPPING_CSV, SUPPORTED_PROGRAMS_CSV);
+
+    assertThat(appHelper.isReadThroughMappingOf(SOURCE, SUPPORTED_PROGRAMS_CSV), is(true));
+  }
+
+  @Test
+  public void shouldNotDetectFileWhenFacilitiesMappingDoesNotReadIt() throws IOException {
+    Path directory = givenInputDirectory(FACILITIES_CSV, FACILITIES_MAPPING_CSV,
+        SUPPORTED_PROGRAMS_CSV);
+    givenFileReference(directory, FACILITIES_MAPPING_CSV, EMAIL_DETAILS_CSV);
+
+    assertThat(appHelper.isReadThroughMappingOf(SOURCE, SUPPORTED_PROGRAMS_CSV), is(false));
+  }
+
+  @Test
+  public void shouldNotDetectFileWhenFacilitiesFileIsMissing() throws IOException {
+    Path directory = givenInputDirectory(FACILITIES_MAPPING_CSV, SUPPORTED_PROGRAMS_CSV);
+    givenFileReference(directory, FACILITIES_MAPPING_CSV, SUPPORTED_PROGRAMS_CSV);
+
+    assertThat(appHelper.isReadThroughMappingOf(SOURCE, SUPPORTED_PROGRAMS_CSV), is(false));
+    verify(mappingConverter, never()).getMappingForFile(any());
+  }
+
+  @Test
   public void shouldNotReadMissingMappingFile() throws IOException {
     givenInputDirectory(FACILITIES_CSV, EMAIL_DETAILS_CSV);
 
