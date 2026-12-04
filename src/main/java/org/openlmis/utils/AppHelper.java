@@ -220,6 +220,27 @@ public class AppHelper {
   }
 
   /**
+   * Checks whether the given file is read through a *_FROM_FILE_* mapping of the parent source
+   * file. Returns false when the parent file or its mapping is not in the input directory.
+   *
+   * @param parent the source file whose mapping may read the file
+   * @param fileName the name of the file, e.g. SupportedPrograms.csv
+   * @return true if the parent file is seeded and its mapping reads the file
+   */
+  public boolean isReadThroughMappingOf(SourceFile parent, String fileName) {
+    String directory = configuration.getDirectory();
+    File parentInput = new File(parent.getFullFileName(directory));
+    File parentMapping = new File(parent.getFullMappingFileName(directory));
+    if (!parentInput.exists() || !parentMapping.exists()) {
+      return false;
+    }
+
+    return readMappings(parentInput.getName()).stream()
+        .filter(mapping -> indexOfIgnoreCase(mapping.getType(), FROM_FILE) != INDEX_NOT_FOUND)
+        .anyMatch(mapping -> fileName.equalsIgnoreCase(mapping.getEntityName()));
+  }
+
+  /**
    * Returns the CSV files in the input directory that a run never reads, sorted: neither a seeded
    * entity file nor referenced by a *_FROM_FILE_* mapping of a file that is read.
    */

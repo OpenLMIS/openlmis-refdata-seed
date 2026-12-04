@@ -61,6 +61,7 @@ public class AppHelperTest {
   private static final String FACILITIES_CSV = "Facilities.csv";
   private static final String FACILITIES_MAPPING_CSV = "Facilities_mapping.csv";
   private static final String SUPPORTED_PROGRAMS_CSV = "SupportedPrograms.csv";
+  private static final String EMAIL_DETAILS_CSV = "EmailDetails.csv";
   private static final String CSV_EXTENSION = ".csv";
   private static final String TEST_CSV_FILE = "test.csv";
   private static final String TEST_MAPPING_FILE = "test_mapping.csv";
@@ -310,45 +311,79 @@ public class AppHelperTest {
 
   @Test
   public void shouldReportCsvNeitherSeededNorReferenced() throws IOException {
-    givenInputDirectory(SUPPORTED_PROGRAMS_CSV, "RequisitionGroups.csv",
+    givenInputDirectory(EMAIL_DETAILS_CSV, "RequisitionGroups.csv",
         "RequisitionGroups_mapping.csv");
 
-    assertThat(appHelper.findUnreadInputFiles(), contains(SUPPORTED_PROGRAMS_CSV));
+    assertThat(appHelper.findUnreadInputFiles(), contains(EMAIL_DETAILS_CSV));
   }
 
   @Test
   public void shouldNotReportChildFileReferencedBySeededFile() throws IOException {
     Path directory = givenInputDirectory(FACILITIES_CSV, FACILITIES_MAPPING_CSV,
-        SUPPORTED_PROGRAMS_CSV);
-    givenFileReference(directory, FACILITIES_MAPPING_CSV, SUPPORTED_PROGRAMS_CSV);
+        EMAIL_DETAILS_CSV);
+    givenFileReference(directory, FACILITIES_MAPPING_CSV, EMAIL_DETAILS_CSV);
 
     assertThat(appHelper.findUnreadInputFiles(), is(empty()));
   }
 
   @Test
   public void shouldReportChildFileWhenItsParentFileIsMissing() throws IOException {
-    Path directory = givenInputDirectory(FACILITIES_MAPPING_CSV, SUPPORTED_PROGRAMS_CSV,
-        "SupportedPrograms_mapping.csv");
-    givenFileReference(directory, FACILITIES_MAPPING_CSV, SUPPORTED_PROGRAMS_CSV);
+    Path directory = givenInputDirectory(FACILITIES_MAPPING_CSV, EMAIL_DETAILS_CSV,
+        "EmailDetails_mapping.csv");
+    givenFileReference(directory, FACILITIES_MAPPING_CSV, EMAIL_DETAILS_CSV);
 
-    assertThat(appHelper.findUnreadInputFiles(), contains(SUPPORTED_PROGRAMS_CSV));
+    assertThat(appHelper.findUnreadInputFiles(), contains(EMAIL_DETAILS_CSV));
   }
 
   @Test
   public void shouldNotReportFileReferencedByChildFile() throws IOException {
     Path directory = givenInputDirectory(FACILITIES_CSV, FACILITIES_MAPPING_CSV,
-        SUPPORTED_PROGRAMS_CSV, "SupportedPrograms_mapping.csv", "ProgramDetails.csv");
-    givenFileReference(directory, FACILITIES_MAPPING_CSV, SUPPORTED_PROGRAMS_CSV);
-    givenFileReference(directory, "SupportedPrograms_mapping.csv", "ProgramDetails.csv");
+        EMAIL_DETAILS_CSV, "EmailDetails_mapping.csv", "ProgramDetails.csv");
+    givenFileReference(directory, FACILITIES_MAPPING_CSV, EMAIL_DETAILS_CSV);
+    givenFileReference(directory, "EmailDetails_mapping.csv", "ProgramDetails.csv");
 
     assertThat(appHelper.findUnreadInputFiles(), is(empty()));
   }
 
   @Test
-  public void shouldNotReadMissingMappingFile() throws IOException {
-    givenInputDirectory(FACILITIES_CSV, SUPPORTED_PROGRAMS_CSV);
+  public void shouldNotReportSupportedProgramsSeededOnTheirOwn() throws IOException {
+    givenInputDirectory(SUPPORTED_PROGRAMS_CSV, "SupportedPrograms_mapping.csv");
 
-    assertThat(appHelper.findUnreadInputFiles(), contains(SUPPORTED_PROGRAMS_CSV));
+    assertThat(appHelper.findUnreadInputFiles(), is(empty()));
+  }
+
+  @Test
+  public void shouldDetectFileReadThroughFacilitiesMapping() throws IOException {
+    Path directory = givenInputDirectory(FACILITIES_CSV, FACILITIES_MAPPING_CSV,
+        SUPPORTED_PROGRAMS_CSV);
+    givenFileReference(directory, FACILITIES_MAPPING_CSV, SUPPORTED_PROGRAMS_CSV);
+
+    assertThat(appHelper.isReadThroughMappingOf(SOURCE, SUPPORTED_PROGRAMS_CSV), is(true));
+  }
+
+  @Test
+  public void shouldNotDetectFileWhenFacilitiesMappingDoesNotReadIt() throws IOException {
+    Path directory = givenInputDirectory(FACILITIES_CSV, FACILITIES_MAPPING_CSV,
+        SUPPORTED_PROGRAMS_CSV);
+    givenFileReference(directory, FACILITIES_MAPPING_CSV, EMAIL_DETAILS_CSV);
+
+    assertThat(appHelper.isReadThroughMappingOf(SOURCE, SUPPORTED_PROGRAMS_CSV), is(false));
+  }
+
+  @Test
+  public void shouldNotDetectFileWhenFacilitiesFileIsMissing() throws IOException {
+    Path directory = givenInputDirectory(FACILITIES_MAPPING_CSV, SUPPORTED_PROGRAMS_CSV);
+    givenFileReference(directory, FACILITIES_MAPPING_CSV, SUPPORTED_PROGRAMS_CSV);
+
+    assertThat(appHelper.isReadThroughMappingOf(SOURCE, SUPPORTED_PROGRAMS_CSV), is(false));
+    verify(mappingConverter, never()).getMappingForFile(any());
+  }
+
+  @Test
+  public void shouldNotReadMissingMappingFile() throws IOException {
+    givenInputDirectory(FACILITIES_CSV, EMAIL_DETAILS_CSV);
+
+    assertThat(appHelper.findUnreadInputFiles(), contains(EMAIL_DETAILS_CSV));
     verify(mappingConverter, never()).getMappingForFile(any());
   }
 

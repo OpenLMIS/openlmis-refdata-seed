@@ -30,4 +30,8 @@ public class FacilityService extends BaseCommunicationService {
   public JsonObject findUnique(JsonObject object) {
     return findByCode(object.getString(CODE));
   }
+
+  public JsonObject findById(String id) {
+    return findOne("/" + id, RequestParameters.init());
+  }
 }
