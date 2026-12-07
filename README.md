@@ -65,7 +65,7 @@ FacilityOperators.csv - FacilityOperators_mapping.csv
 GeographicLevels.csv - GeographicLevels_mapping.csv
 GeographicZones.csv - GeographicZones_mapping.csv
 Facilities.csv - Facilities_mapping.csv
-SupportedPrograms.csv - SupportedPrograms_mapping.csv (read through Facilities_mapping.csv only)
+SupportedPrograms.csv - SupportedPrograms_mapping.csv (seeded on its own after Facilities, unless read through Facilities_mapping.csv)
 SupervisoryNodes.csv - SupervisoryNodes_mapping.csv
 RequisitionGroups.csv - RequisitionGroups_mapping.csv
 SupplyLines.csv - SupplyLines_mapping.csv
@@ -84,8 +84,8 @@ The tool warns about input it does not use:
   that no mapping row reads. Its values never reach OpenLMIS. Map the column, or map it as `SKIP` to
   silence the warning.
 * `<file> will not be seeded: ...` - a CSV in the input directory that is neither one of the files
-  above nor referenced by the mapping of a file that is seeded, e.g. `SupportedPrograms.csv` without
-  `Facilities.csv`.
+  above nor referenced by the mapping of a file that is seeded, e.g. `EmailDetails.csv` without
+  `UserContactDetails.csv`.
 
 When processing user-related files, remember that the each `auth_user` needs related `user_contact_details` entity
 to be able to authorize. Previously, file `UserContactDetails.csv` was not used, and users emails were specified in `Users.csv` file. 
@@ -175,15 +175,19 @@ separator e.g. `E3/88-M||RCW 50 EG`.
 
 **Facilities and their supported programs**
 
-Supported programs are read through `Facilities.csv` only: the `supportedPrograms` column lists the
-program codes, and the rows come from `SupportedPrograms.csv`. The `facilityCode:code` default value
-keeps each facility to its own rows, so one file can hold every facility's programs.
+Supported programs can be seeded in one of two ways, both from `SupportedPrograms.csv` and its mapping:
 
-Facilities_mapping.csv (the supported programs row)
+1. **On their own, to add or update programs of existing facilities** - upload `SupportedPrograms.csv`
+   and `SupportedPrograms_mapping.csv`, without `Facilities.csv` or with a `Facilities_mapping.csv`
+   that does not read `SupportedPrograms.csv`. Only the listed programs change; every other field
+   and program of the facility stays as it is.
+2. **Through `Facilities.csv`, as part of the whole facility** - the `supportedPrograms` column of
+   `Facilities.csv` lists the program codes, and the rows come from `SupportedPrograms.csv`. This
+   replaces the facility as a whole, including its whole list of supported programs.
 
-| from              | to                | type                               | entityName            | defaultValue      |
-| ----------------- | ----------------- | ---------------------------------- | --------------------- | ----------------- |
-| supportedPrograms | supportedPrograms | TO_ARRAY_FROM_FILE_BY_PROGRAM_CODE | SupportedPrograms.csv | facilityCode:code |
+The tool picks the way on its own: when `Facilities.csv` is uploaded and `Facilities_mapping.csv`
+reads `SupportedPrograms.csv`, it uses the second way only. To add a program to facilities that
+already exist, use the first way.
 
 SupportedPrograms.csv
 
@@ -204,13 +208,55 @@ SupportedPrograms_mapping.csv
 | startDate        | supportStartDate        | DIRECT_DATE |            |              |
 | locallyFulfilled | supportLocallyFulfilled | DIRECT      |            |              |
 
-Updating an existing facility replaces it as a whole: every facility field, and its whole list of
-supported programs, with the start date and locally fulfilled flag of each. A program missing from
-`supportedPrograms`, or a blank or unmapped `startDate`/`locallyFulfilled`, is removed or cleared.
-An empty `supportedPrograms` list leaves the facility's programs as they are. To add one program to a
-facility, send its full row and list every program it already supports.
+`facilityCode` needs no mapping row in either way: the tool reads it from the row itself.
 
-`facilityCode` needs no mapping row: the join reads it. The default value must be
+*Seeding SupportedPrograms.csv on its own*
+
+`SupportedPrograms.csv` is seeded right after `Facilities.csv`. The tool groups the rows by
+`facilityCode`, reads each facility from OpenLMIS, adds or updates the listed programs and saves the
+facility once:
+
+* A program the facility does not support yet is added. A blank `active` makes it active, a blank
+  `locallyFulfilled` makes it not locally fulfilled, and a blank `startDate` leaves it without one.
+* A program the facility already supports gets only the values the row holds. A blank `active`,
+  `startDate` or `locallyFulfilled` keeps the facility's current value, so this way cannot clear a
+  start date.
+* Programs the file does not list, and every other field of the facility, stay as they are. This way
+  never removes a program.
+* A row whose facility or program does not exist in OpenLMIS is logged as an error and skipped;
+  the other rows are still seeded. When a facility lists the same program twice, the rows are applied
+  in order, so a later value wins.
+* When `updateAllowed=false`, the file is skipped, since every facility it changes already exists.
+
+For example, to add the HIV program to two facilities that already exist, upload only these two files:
+
+| facilityCode | programCode | active | startDate  | locallyFulfilled |
+| ------------ | ----------- | ------ | ---------- | ---------------- |
+| NB001        | HIV         | TRUE   | 2026-12-01 | FALSE            |
+| NB002        | HIV         | TRUE   | 2026-12-01 | FALSE            |
+
+This step is skipped when `Facilities.csv` is uploaded and `Facilities_mapping.csv` reads
+`SupportedPrograms.csv`: the programs are then seeded through `Facilities.csv` only, so a program
+removed from a facility's `supportedPrograms` column is not added back, and the join column of the
+file does not have to be called `facilityCode`.
+
+*Seeding supported programs through Facilities.csv*
+
+Facilities_mapping.csv (the supported programs row)
+
+| from              | to                | type                               | entityName            | defaultValue      |
+| ----------------- | ----------------- | ---------------------------------- | --------------------- | ----------------- |
+| supportedPrograms | supportedPrograms | TO_ARRAY_FROM_FILE_BY_PROGRAM_CODE | SupportedPrograms.csv | facilityCode:code |
+
+The `facilityCode:code` default value keeps each facility to its own rows, so one file can hold every
+facility's programs.
+
+Updating an existing facility this way replaces it as a whole: every facility field, and its whole
+list of supported programs, with the start date and locally fulfilled flag of each. A program missing
+from `supportedPrograms`, or a blank or unmapped `startDate`/`locallyFulfilled`, is removed or cleared.
+An empty `supportedPrograms` list leaves the facility's programs as they are.
+
+The default value must be
 `childColumn:parentColumn`, both columns present in their files; otherwise the tool logs an error and
 attaches none of the child file's rows. A default value without a colon is ignored with a warning.
 
